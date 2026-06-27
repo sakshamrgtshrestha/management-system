@@ -5,15 +5,16 @@ if(!isset($_SESSION['user_id'])) {
     exit();
 }
 require 'php/functions.php';
+requirePermission($conn, $_SESSION['user_role'], 'sales', 'can_view');
 
 // ── ADD SALE ──
 if(isset($_POST['add_sale'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'sales', 'can_add');
     $product_id = intval($_POST['product_id']);
     $quantity   = intval($_POST['quantity']);
     $sale_date  = $_POST['sale_date'];
     $user_id    = $_SESSION['user_id'];
 
-    // GET PRODUCT PRICE AND STOCK
     $product = mysqli_fetch_assoc(mysqli_query($conn, 
         "SELECT * FROM products WHERE id=$product_id"));
 
@@ -25,12 +26,10 @@ if(isset($_POST['add_sale'])) {
         $sale_price = $product['price'];
         $total      = $sale_price * $quantity;
 
-        // INSERT SALE
         mysqli_query($conn, "INSERT INTO sales 
             (product_id, user_id, quantity, sale_price, total, sale_date) 
             VALUES ($product_id, $user_id, $quantity, $sale_price, $total, '$sale_date')");
 
-        // REDUCE STOCK
         mysqli_query($conn, "UPDATE products 
             SET quantity = quantity - $quantity 
             WHERE id = $product_id");
@@ -42,22 +41,16 @@ if(isset($_POST['add_sale'])) {
 
 // ── DELETE SALE ──
 if(isset($_GET['delete'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'sales', 'can_delete');
     $id = intval($_GET['delete']);
-
-    // GET SALE INFO TO RESTORE STOCK
     $sale = mysqli_fetch_assoc(mysqli_query($conn, 
         "SELECT * FROM sales WHERE id=$id"));
-
     if($sale) {
-        // RESTORE STOCK
         mysqli_query($conn, "UPDATE products 
             SET quantity = quantity + {$sale['quantity']} 
             WHERE id = {$sale['product_id']}");
-
-        // DELETE SALE
         mysqli_query($conn, "DELETE FROM sales WHERE id=$id");
     }
-
     header("Location: sales.php?msg=deleted");
     exit();
 }
@@ -71,21 +64,17 @@ $query = "SELECT s.*, p.name as product_name, u.name as sold_by
           JOIN products p ON s.product_id = p.id
           JOIN users u ON s.user_id = u.id
           WHERE 1=1";
-
 if($date_from) $query .= " AND s.sale_date >= '$date_from'";
 if($date_to)   $query .= " AND s.sale_date <= '$date_to'";
 $query .= " ORDER BY s.created_at DESC";
-
 $sales = mysqli_query($conn, $query);
 
-// ── TOTAL SALES AMOUNT ──
 $total_query = "SELECT SUM(total) as grand_total FROM sales WHERE 1=1";
 if($date_from) $total_query .= " AND sale_date >= '$date_from'";
 if($date_to)   $total_query .= " AND sale_date <= '$date_to'";
 $total_result = mysqli_fetch_assoc(mysqli_query($conn, $total_query));
 $grand_total  = $total_result['grand_total'] ?? 0;
 
-// ── FETCH PRODUCTS FOR DROPDOWN ──
 $products_list = mysqli_query($conn, 
     "SELECT * FROM products WHERE quantity > 0 ORDER BY name");
 ?>
@@ -105,15 +94,15 @@ $products_list = mysqli_query($conn,
 
     <div class="main-content">
 
-        <!-- TOPBAR -->
         <div class="topbar">
             <h1 class="page-title">Sales</h1>
+            <?php if(hasPermission($conn, $_SESSION['user_role'], 'sales', 'can_add')): ?>
             <button class="btn-primary" onclick="toggleModal('addSaleModal')">
                 + Record Sale
             </button>
+            <?php endif; ?>
         </div>
 
-        <!-- ALERTS -->
         <?php if(isset($error)): ?>
             <div class="alert alert-error"><?php echo $error; ?></div>
         <?php endif; ?>
@@ -133,7 +122,6 @@ $products_list = mysqli_query($conn,
             <?php endif; ?>
         <?php endif; ?>
 
-        <!-- DATE FILTER -->
         <div class="card" style="margin-bottom:16px;">
             <div class="card-body">
                 <form method="GET" action="" class="filter-form">
@@ -154,7 +142,6 @@ $products_list = mysqli_query($conn,
             </div>
         </div>
 
-        <!-- SALES TABLE -->
         <div class="card">
             <div class="card-header">
                 <h2>Sales History</h2>
@@ -170,7 +157,9 @@ $products_list = mysqli_query($conn,
                             <th>Total</th>
                             <th>Sold By</th>
                             <th>Date</th>
+                            <?php if(hasPermission($conn, $_SESSION['user_role'], 'sales', 'can_delete')): ?>
                             <th>Actions</th>
+                            <?php endif; ?>
                         </tr>
                     </thead>
                     <tbody>
@@ -184,6 +173,7 @@ $products_list = mysqli_query($conn,
                                 <td><strong>Rs. <?php echo number_format($sale['total'], 2); ?></strong></td>
                                 <td><?php echo $sale['sold_by']; ?></td>
                                 <td><?php echo $sale['sale_date']; ?></td>
+                                <?php if(hasPermission($conn, $_SESSION['user_role'], 'sales', 'can_delete')): ?>
                                 <td>
                                     <a href="sales.php?delete=<?php echo $sale['id']; ?>"
                                        class="btn-delete"
@@ -191,12 +181,13 @@ $products_list = mysqli_query($conn,
                                        Delete
                                     </a>
                                 </td>
+                                <?php endif; ?>
                             </tr>
                             <?php endwhile; ?>
                         <?php else: ?>
                             <tr>
                                 <td colspan="8" style="text-align:center; color:#888; padding:30px;">
-                                    No sales recorded yet. Record your first sale!
+                                    No sales recorded yet!
                                 </td>
                             </tr>
                         <?php endif; ?>
@@ -204,11 +195,10 @@ $products_list = mysqli_query($conn,
                 </table>
             </div>
         </div>
-
     </div>
 </div>
 
-<!-- ── ADD SALE MODAL ── -->
+<?php if(hasPermission($conn, $_SESSION['user_role'], 'sales', 'can_add')): ?>
 <div class="modal-overlay" id="addSaleModal">
     <div class="modal">
         <div class="modal-header">
@@ -217,7 +207,6 @@ $products_list = mysqli_query($conn,
         </div>
         <form method="POST" action="">
             <div class="modal-body">
-
                 <div class="form-group">
                     <label>Select Product</label>
                     <select name="product_id" id="product_select" 
@@ -235,26 +224,21 @@ $products_list = mysqli_query($conn,
                         <?php endwhile; ?>
                     </select>
                 </div>
-
                 <div class="form-row">
                     <div class="form-group">
                         <label>Unit Price (Rs.)</label>
-                        <input type="text" id="unit_price" 
-                               readonly style="background:#f5f5f5;">
+                        <input type="text" id="unit_price" readonly style="background:#f5f5f5;">
                     </div>
                     <div class="form-group">
                         <label>Available Stock</label>
-                        <input type="text" id="avail_stock" 
-                               readonly style="background:#f5f5f5;">
+                        <input type="text" id="avail_stock" readonly style="background:#f5f5f5;">
                     </div>
                 </div>
-
                 <div class="form-row">
                     <div class="form-group">
                         <label>Quantity to Sell</label>
                         <input type="number" name="quantity" id="qty_input"
-                               min="1" required onchange="calcTotal()"
-                               oninput="calcTotal()">
+                               min="1" required onchange="calcTotal()" oninput="calcTotal()">
                     </div>
                     <div class="form-group">
                         <label>Sale Date</label>
@@ -262,14 +246,12 @@ $products_list = mysqli_query($conn,
                                value="<?php echo date('Y-m-d'); ?>" required>
                     </div>
                 </div>
-
                 <div class="form-group">
                     <label>Total Amount</label>
-                    <input type="text" id="total_amount" 
-                           readonly style="background:#e8f5e9; 
-                           font-weight:700; color:#2e7d32; font-size:16px;">
+                    <input type="text" id="total_amount" readonly 
+                           style="background:#e8f5e9; font-weight:700; 
+                           color:#2e7d32; font-size:16px;">
                 </div>
-
             </div>
             <div class="modal-footer">
                 <button type="button" onclick="toggleModal('addSaleModal')" 
@@ -280,40 +262,36 @@ $products_list = mysqli_query($conn,
         </form>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
 function toggleModal(id) {
-    document.getElementById(id).classList.toggle('active');
+    const modal = document.getElementById(id);
+    if(modal) modal.classList.toggle('active');
 }
-
 function updatePrice() {
     const select = document.getElementById('product_select');
     const option = select.options[select.selectedIndex];
     const price  = option.dataset.price || '';
     const stock  = option.dataset.stock || '';
-
     document.getElementById('unit_price').value   = price ? 'Rs. ' + parseFloat(price).toLocaleString() : '';
     document.getElementById('avail_stock').value  = stock;
     document.getElementById('qty_input').max      = stock;
     document.getElementById('total_amount').value = '';
 }
-
 function calcTotal() {
     const select = document.getElementById('product_select');
     const option = select.options[select.selectedIndex];
     const price  = parseFloat(option.dataset.price) || 0;
     const qty    = parseInt(document.getElementById('qty_input').value) || 0;
     const total  = price * qty;
-
     document.getElementById('total_amount').value = 
         total > 0 ? 'Rs. ' + total.toLocaleString() : '';
 }
-
 setTimeout(() => {
     const a = document.getElementById('autoAlert');
     if(a) a.style.display = 'none';
 }, 3000);
 </script>
-
 </body>
 </html>

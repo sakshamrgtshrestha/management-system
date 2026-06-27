@@ -1,5 +1,11 @@
 <?php
 require 'db.php';
+require 'permissions.php';
+requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_view');
+requirePermission($conn, $_SESSION['user_role'], 'sales', 'can_view');
+requirePermission($conn, $_SESSION['user_role'], 'purchases', 'can_view');
+requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_view');
+requirePermission($conn, $_SESSION['user_role'], 'categories', 'can_view');
 
 function getTotalProducts($conn) {
     $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM products");

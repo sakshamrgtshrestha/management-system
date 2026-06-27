@@ -5,9 +5,11 @@ if(!isset($_SESSION['user_id'])) {
     exit();
 }
 require 'php/functions.php';
+requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_view');
 
 // ── DELETE SUPPLIER ──
 if(isset($_GET['delete'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_delete');
     $id = intval($_GET['delete']);
     mysqli_query($conn, "DELETE FROM suppliers WHERE id=$id");
     header("Location: suppliers.php?msg=deleted");
@@ -16,6 +18,7 @@ if(isset($_GET['delete'])) {
 
 // ── ADD SUPPLIER ──
 if(isset($_POST['add_supplier'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_add');
     $name    = mysqli_real_escape_string($conn, $_POST['name']);
     $phone   = mysqli_real_escape_string($conn, $_POST['phone']);
     $email   = mysqli_real_escape_string($conn, $_POST['email']);
@@ -30,6 +33,7 @@ if(isset($_POST['add_supplier'])) {
 
 // ── EDIT SUPPLIER ──
 if(isset($_POST['edit_supplier'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_edit');
     $id      = intval($_POST['id']);
     $name    = mysqli_real_escape_string($conn, $_POST['name']);
     $phone   = mysqli_real_escape_string($conn, $_POST['phone']);
@@ -69,15 +73,15 @@ $suppliers = mysqli_query($conn, $query);
 
     <div class="main-content">
 
-        <!-- TOPBAR -->
         <div class="topbar">
             <h1 class="page-title">Suppliers</h1>
+            <?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_add')): ?>
             <button class="btn-primary" onclick="toggleModal('addModal')">
                 + Add Supplier
             </button>
+            <?php endif; ?>
         </div>
 
-        <!-- ALERTS -->
         <?php if(isset($_GET['msg'])): ?>
             <?php
                 $msgs = [
@@ -94,7 +98,6 @@ $suppliers = mysqli_query($conn, $query);
             <?php endif; ?>
         <?php endif; ?>
 
-        <!-- SEARCH -->
         <div class="card" style="margin-bottom:16px;">
             <div class="card-body">
                 <form method="GET" action="" class="filter-form">
@@ -108,7 +111,6 @@ $suppliers = mysqli_query($conn, $query);
             </div>
         </div>
 
-        <!-- SUPPLIERS TABLE -->
         <div class="card">
             <div class="card-header">
                 <h2>All Suppliers</h2>
@@ -122,20 +124,25 @@ $suppliers = mysqli_query($conn, $query);
                             <th>Phone</th>
                             <th>Email</th>
                             <th>Address</th>
+                            <?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_edit') ||
+                                     hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_delete')): ?>
                             <th>Actions</th>
+                            <?php endif; ?>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if(mysqli_num_rows($suppliers) > 0): ?>
-                            <?php $i = 1; 
-                            while($s = mysqli_fetch_assoc($suppliers)): ?>
+                            <?php $i = 1; while($s = mysqli_fetch_assoc($suppliers)): ?>
                             <tr>
                                 <td><?php echo $i++; ?></td>
                                 <td><strong><?php echo $s['name']; ?></strong></td>
                                 <td><?php echo $s['phone'] ?: 'N/A'; ?></td>
                                 <td><?php echo $s['email'] ?: 'N/A'; ?></td>
                                 <td><?php echo $s['address'] ?: 'N/A'; ?></td>
+                                <?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_edit') ||
+                                         hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_delete')): ?>
                                 <td>
+                                    <?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_edit')): ?>
                                     <button class="btn-edit" onclick="openEdit(
                                         <?php echo $s['id']; ?>,
                                         '<?php echo addslashes($s['name']); ?>',
@@ -143,19 +150,22 @@ $suppliers = mysqli_query($conn, $query);
                                         '<?php echo addslashes($s['email']); ?>',
                                         '<?php echo addslashes($s['address']); ?>'
                                     )">Edit</button>
+                                    <?php endif; ?>
+                                    <?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_delete')): ?>
                                     <a href="suppliers.php?delete=<?php echo $s['id']; ?>"
                                        class="btn-delete"
                                        onclick="return confirm('Delete this supplier?')">
                                        Delete
                                     </a>
+                                    <?php endif; ?>
                                 </td>
+                                <?php endif; ?>
                             </tr>
                             <?php endwhile; ?>
                         <?php else: ?>
                             <tr>
-                                <td colspan="6" style="text-align:center; 
-                                    color:#888; padding:30px;">
-                                    No suppliers found. Add your first supplier!
+                                <td colspan="6" style="text-align:center; color:#888; padding:30px;">
+                                    No suppliers found!
                                 </td>
                             </tr>
                         <?php endif; ?>
@@ -163,72 +173,62 @@ $suppliers = mysqli_query($conn, $query);
                 </table>
             </div>
         </div>
-
     </div>
 </div>
 
-<!-- ── ADD SUPPLIER MODAL ── -->
+<?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_add')): ?>
 <div class="modal-overlay" id="addModal">
     <div class="modal">
         <div class="modal-header">
             <h2>Add New Supplier</h2>
-            <button onclick="toggleModal('addModal')" 
-                    class="modal-close">✕</button>
+            <button onclick="toggleModal('addModal')" class="modal-close">✕</button>
         </div>
         <form method="POST" action="">
             <div class="modal-body">
                 <div class="form-group">
                     <label>Supplier Name *</label>
-                    <input type="text" name="name" required 
-                           placeholder="Enter supplier name">
+                    <input type="text" name="name" required placeholder="Enter supplier name">
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Phone</label>
-                        <input type="text" name="phone" 
-                               placeholder="98XXXXXXXX">
+                        <input type="text" name="phone" placeholder="98XXXXXXXX">
                     </div>
                     <div class="form-group">
                         <label>Email</label>
-                        <input type="email" name="email" 
-                               placeholder="supplier@email.com">
+                        <input type="email" name="email" placeholder="supplier@email.com">
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Address</label>
-                    <textarea name="address" rows="3" 
-                              placeholder="Enter full address"
-                              style="width:100%; padding:10px; 
-                              border:1px solid #ddd; border-radius:8px;
-                              font-size:14px; resize:vertical;
-                              outline:none;"></textarea>
+                    <textarea name="address" rows="3" placeholder="Enter full address"
+                              style="width:100%; padding:10px; border:1px solid #ddd; 
+                              border-radius:8px; font-size:14px; resize:vertical; outline:none;">
+                    </textarea>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" onclick="toggleModal('addModal')" 
-                        class="btn-secondary">Cancel</button>
-                <button type="submit" name="add_supplier" 
-                        class="btn-primary">Add Supplier</button>
+                <button type="button" onclick="toggleModal('addModal')" class="btn-secondary">Cancel</button>
+                <button type="submit" name="add_supplier" class="btn-primary">Add Supplier</button>
             </div>
         </form>
     </div>
 </div>
+<?php endif; ?>
 
-<!-- ── EDIT SUPPLIER MODAL ── -->
+<?php if(hasPermission($conn, $_SESSION['user_role'], 'suppliers', 'can_edit')): ?>
 <div class="modal-overlay" id="editModal">
     <div class="modal">
         <div class="modal-header">
             <h2>Edit Supplier</h2>
-            <button onclick="toggleModal('editModal')" 
-                    class="modal-close">✕</button>
+            <button onclick="toggleModal('editModal')" class="modal-close">✕</button>
         </div>
         <form method="POST" action="">
             <input type="hidden" name="id" id="edit_id">
             <div class="modal-body">
                 <div class="form-group">
                     <label>Supplier Name *</label>
-                    <input type="text" name="name" 
-                           id="edit_name" required>
+                    <input type="text" name="name" id="edit_name" required>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -243,27 +243,25 @@ $suppliers = mysqli_query($conn, $query);
                 <div class="form-group">
                     <label>Address</label>
                     <textarea name="address" id="edit_address" rows="3"
-                              style="width:100%; padding:10px;
-                              border:1px solid #ddd; border-radius:8px;
-                              font-size:14px; resize:vertical;
-                              outline:none;"></textarea>
+                              style="width:100%; padding:10px; border:1px solid #ddd;
+                              border-radius:8px; font-size:14px; resize:vertical; outline:none;">
+                    </textarea>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" onclick="toggleModal('editModal')" 
-                        class="btn-secondary">Cancel</button>
-                <button type="submit" name="edit_supplier" 
-                        class="btn-primary">Save Changes</button>
+                <button type="button" onclick="toggleModal('editModal')" class="btn-secondary">Cancel</button>
+                <button type="submit" name="edit_supplier" class="btn-primary">Save Changes</button>
             </div>
         </form>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
 function toggleModal(id) {
-    document.getElementById(id).classList.toggle('active');
+    const modal = document.getElementById(id);
+    if(modal) modal.classList.toggle('active');
 }
-
 function openEdit(id, name, phone, email, address) {
     document.getElementById('edit_id').value      = id;
     document.getElementById('edit_name').value    = name;
@@ -272,12 +270,10 @@ function openEdit(id, name, phone, email, address) {
     document.getElementById('edit_address').value = address;
     toggleModal('editModal');
 }
-
 setTimeout(() => {
     const a = document.getElementById('autoAlert');
     if(a) a.style.display = 'none';
 }, 3000);
 </script>
-
 </body>
 </html>

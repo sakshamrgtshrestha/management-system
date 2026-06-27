@@ -5,9 +5,11 @@ if(!isset($_SESSION['user_id'])) {
     exit();
 }
 require 'php/functions.php';
+requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_view');
 
 // ── DELETE PRODUCT ──
 if(isset($_GET['delete'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_delete');
     $id = intval($_GET['delete']);
     mysqli_query($conn, "DELETE FROM products WHERE id=$id");
     header("Location: inventory.php?msg=deleted");
@@ -16,6 +18,7 @@ if(isset($_GET['delete'])) {
 
 // ── ADD PRODUCT ──
 if(isset($_POST['add_product'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_add');
     $name     = mysqli_real_escape_string($conn, $_POST['name']);
     $category = intval($_POST['category_id']);
     $quantity = intval($_POST['quantity']);
@@ -31,6 +34,7 @@ if(isset($_POST['add_product'])) {
 
 // ── EDIT PRODUCT ──
 if(isset($_POST['edit_product'])) {
+    requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_edit');
     $id       = intval($_POST['id']);
     $name     = mysqli_real_escape_string($conn, $_POST['name']);
     $category = intval($_POST['category_id']);
@@ -85,9 +89,11 @@ while($cat = mysqli_fetch_assoc($categories)) {
         <!-- TOPBAR -->
         <div class="topbar">
             <h1 class="page-title">Inventory</h1>
+            <?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_add')): ?>
             <button class="btn-primary" onclick="toggleModal('addModal')">
                 + Add Product
             </button>
+            <?php endif; ?>
         </div>
 
         <!-- ALERTS -->
@@ -145,7 +151,10 @@ while($cat = mysqli_fetch_assoc($categories)) {
                             <th>Quantity</th>
                             <th>Price (Rs.)</th>
                             <th>Status</th>
+                            <?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_edit') || 
+                                     hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_delete')): ?>
                             <th>Actions</th>
+                            <?php endif; ?>
                         </tr>
                     </thead>
                     <tbody>
@@ -164,7 +173,10 @@ while($cat = mysqli_fetch_assoc($categories)) {
                                         <span class="badge green">In Stock</span>
                                     <?php endif; ?>
                                 </td>
+                                <?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_edit') || 
+                                         hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_delete')): ?>
                                 <td>
+                                    <?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_edit')): ?>
                                     <button class="btn-edit" onclick="openEdit(
                                         <?php echo $p['id']; ?>,
                                         '<?php echo addslashes($p['name']); ?>',
@@ -173,12 +185,16 @@ while($cat = mysqli_fetch_assoc($categories)) {
                                         <?php echo $p['price']; ?>,
                                         <?php echo $p['low_stock_alert']; ?>
                                     )">Edit</button>
+                                    <?php endif; ?>
+                                    <?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_delete')): ?>
                                     <a href="inventory.php?delete=<?php echo $p['id']; ?>"
                                        class="btn-delete"
                                        onclick="return confirm('Delete this product?')">
                                        Delete
                                     </a>
+                                    <?php endif; ?>
                                 </td>
+                                <?php endif; ?>
                             </tr>
                             <?php endwhile; ?>
                         <?php else: ?>
@@ -196,6 +212,7 @@ while($cat = mysqli_fetch_assoc($categories)) {
     </div>
 </div>
 
+<?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_add')): ?>
 <!-- ── ADD PRODUCT MODAL ── -->
 <div class="modal-overlay" id="addModal">
     <div class="modal">
@@ -246,7 +263,9 @@ while($cat = mysqli_fetch_assoc($categories)) {
         </form>
     </div>
 </div>
+<?php endif; ?>
 
+<?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_edit')): ?>
 <!-- ── EDIT PRODUCT MODAL ── -->
 <div class="modal-overlay" id="editModal">
     <div class="modal">
@@ -297,15 +316,13 @@ while($cat = mysqli_fetch_assoc($categories)) {
         </form>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
-// ── MODAL TOGGLE ──
 function toggleModal(id) {
     const modal = document.getElementById(id);
-    modal.classList.toggle('active');
+    if(modal) modal.classList.toggle('active');
 }
-
-// ── FILL EDIT MODAL ──
 function openEdit(id, name, category, quantity, price, alert) {
     document.getElementById('edit_id').value       = id;
     document.getElementById('edit_name').value     = name;
@@ -315,8 +332,6 @@ function openEdit(id, name, category, quantity, price, alert) {
     document.getElementById('edit_alert').value    = alert;
     toggleModal('editModal');
 }
-
-// ── AUTO HIDE ALERT ──
 setTimeout(() => {
     const a = document.getElementById('autoAlert');
     if(a) a.style.display = 'none';
