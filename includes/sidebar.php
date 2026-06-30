@@ -58,6 +58,24 @@ $current_role = $_SESSION['user_role'];
     <div class="sidebar-footer">
         <p>👤 <?php echo $_SESSION['user_name']; ?></p>
         <p class="role-badge"><?php echo strtoupper($_SESSION['user_role']); ?></p>
+
+        <!-- SYNC BADGE -->
+        <div id="sync-badge" style="display:none;
+            background:#e65100; color:white;
+            padding:4px 10px; border-radius:20px;
+            font-size:11px; margin-bottom:8px;">
+        </div>
+
+        <!-- SYNC BUTTON -->
+        <button onclick="syncToServer()" style="
+            width:100%; padding:8px;
+            background:rgba(255,255,255,0.1);
+            color:white; border:none;
+            border-radius:6px; cursor:pointer;
+            font-size:12px; margin-bottom:8px;">
+            🔄 Sync Now
+        </button>
+
         <a href="logout.php" class="btn-logout">Logout</a>
     </div>
 </div>

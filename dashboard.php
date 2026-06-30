@@ -17,10 +17,8 @@ $lowStockItems  = getLowStockProducts($conn);
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BMS - Dashboard</title>
-    <link rel="stylesheet" href="css/style.css">
+    <?php include 'includes/head.php'; ?>
 </head>
 <body class="main-body">
 
@@ -149,6 +147,29 @@ $lowStockItems  = getLowStockProducts($conn);
         </div>
     </div>
 </div>
+
+<!-- LOAD JS FILES BEFORE SCRIPTS -->
+<script src="/store-management/js/db.js"></script>
+<script src="/store-management/js/sync.js"></script>
+<script>
+// Cache all data when online for offline use
+document.addEventListener('DOMContentLoaded', async function() {
+    if(navigator.onLine) {
+        try {
+            const response = await fetch('/store-management/php/cache_data.php');
+            if(response.ok) {
+                const data = await response.json();
+                if(data.products)   await cacheData('products_cache',   data.products);
+                if(data.suppliers)  await cacheData('suppliers_cache',  data.suppliers);
+                if(data.categories) await cacheData('categories_cache', data.categories);
+                console.log('✅ Data cached for offline use!');
+            }
+        } catch(err) {
+            console.log('Cache failed:', err);
+        }
+    }
+});
+</script>
 
 </body>
 </html>
