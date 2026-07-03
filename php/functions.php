@@ -52,4 +52,103 @@ function getLowStockProducts($conn) {
     ");
     return $result;
 }
+// ── SMART REORDER SUGGESTIONS ──
+function getReorderSuggestions($conn) {
+    $result = mysqli_query($conn, "
+        SELECT 
+            p.id,
+            p.name,
+            p.quantity as current_stock,
+            p.price,
+            p.low_stock_alert,
+            c.name as category_name,
+            
+            -- Average daily sales over last 30 days
+            COALESCE(
+                SUM(s.quantity) / 30, 0
+            ) as avg_daily_sales,
+            
+            -- Total sold in last 30 days
+            COALESCE(SUM(s.quantity), 0) as sold_last_30_days
+
+        FROM products p
+        LEFT JOIN categories c ON p.category_id = c.id
+        LEFT JOIN sales s ON s.product_id = p.id 
+            AND s.sale_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        GROUP BY p.id, p.name, p.quantity, p.price, 
+                 p.low_stock_alert, c.name
+        ORDER BY avg_daily_sales DESC
+    ");
+
+    $suggestions = [];
+
+    while($row = mysqli_fetch_assoc($result)) {
+        $avg  = floatval($row['avg_daily_sales']);
+        $stock = intval($row['current_stock']);
+
+        // Days of stock remaining
+        if($avg > 0) {
+            $days_remaining = round($stock / $avg);
+        } else {
+            $days_remaining = 999; // No sales = no urgency
+        }
+
+        // Suggested reorder = 30 day supply
+        $suggested_reorder = max(
+            round($avg * 30),
+            $row['low_stock_alert'] * 3
+        );
+
+        // Urgency level
+        if($days_remaining <= 7) {
+            $urgency = 'critical';
+            $urgency_label = '🔴 Critical';
+            $urgency_msg = 'Reorder immediately!';
+        } elseif($days_remaining <= 14) {
+            $urgency = 'warning';
+            $urgency_label = '🟡 Warning';
+            $urgency_msg = 'Reorder within a week';
+        } elseif($days_remaining <= 30) {
+            $urgency = 'low';
+            $urgency_label = '🔵 Low';
+            $urgency_msg = 'Plan to reorder soon';
+        } else {
+            $urgency = 'good';
+            $urgency_label = '🟢 Good';
+            $urgency_msg = 'Stock level is healthy';
+        }
+
+        $suggestions[] = [
+            'id'               => $row['id'],
+            'name'             => $row['name'],
+            'category'         => $row['category_name'],
+            'current_stock'    => $stock,
+            'price'            => $row['price'],
+            'avg_daily_sales'  => round($avg, 2),
+            'sold_last_30'     => $row['sold_last_30_days'],
+            'days_remaining'   => $days_remaining,
+            'suggested_reorder'=> $suggested_reorder,
+            'reorder_cost'     => $suggested_reorder * $row['price'],
+            'urgency'          => $urgency,
+            'urgency_label'    => $urgency_label,
+            'urgency_msg'      => $urgency_msg,
+        ];
+    }
+
+    // Sort by urgency (critical first)
+    $order = ['critical' => 0, 'warning' => 1, 'low' => 2, 'good' => 3];
+    usort($suggestions, fn($a, $b) => 
+        $order[$a['urgency']] - $order[$b['urgency']]
+    );
+
+    return $suggestions;
+}
+
+// ── COUNT CRITICAL REORDERS (for dashboard badge) ──
+function getCriticalReorderCount($conn) {
+    $suggestions = getReorderSuggestions($conn);
+    return count(array_filter($suggestions, 
+        fn($s) => $s['urgency'] === 'critical' || $s['urgency'] === 'warning'
+    ));
+}
 ?>

@@ -12,6 +12,7 @@ $todaySales     = getTodaySales($conn);
 $lowStockCount  = getLowStockCount($conn);
 $recentSales    = getRecentSales($conn);
 $lowStockItems  = getLowStockProducts($conn);
+$criticalCount  = getCriticalReorderCount($conn);
 ?>
 
 <!DOCTYPE html>
@@ -64,6 +65,27 @@ $lowStockItems  = getLowStockProducts($conn);
                 </div>
             </div>
         </div>
+
+        <!-- SMART REORDER ALERT -->
+        <?php if($criticalCount > 0): ?>
+        <div style="background:#fff3e0; border:1px solid #ffe0b2;
+            border-radius:10px; padding:16px 20px;
+            margin-bottom:20px; display:flex;
+            align-items:center; justify-content:space-between;">
+            <div>
+                <strong style="color:#e65100; font-size:15px;">
+                    ⚠️ <?php echo $criticalCount; ?> product(s) need reordering soon!
+                </strong>
+                <p style="color:#888; font-size:12px; margin-top:4px;">
+                    Based on current sales velocity — click to view details
+                </p>
+            </div>
+            <a href="reorder.php" class="btn-primary"
+               style="background:#e65100; white-space:nowrap;">
+                View Reorder Report →
+            </a>
+        </div>
+        <?php endif; ?>
 
         <!-- BOTTOM SECTION -->
         <div class="dashboard-grid">
@@ -148,11 +170,9 @@ $lowStockItems  = getLowStockProducts($conn);
     </div>
 </div>
 
-<!-- LOAD JS FILES BEFORE SCRIPTS -->
 <script src="/store-management/js/db.js"></script>
 <script src="/store-management/js/sync.js"></script>
 <script>
-// Cache all data when online for offline use
 document.addEventListener('DOMContentLoaded', async function() {
     if(navigator.onLine) {
         try {

@@ -39,6 +39,9 @@ $current_role = $_SESSION['user_role'];
         <a href="shipments.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'shipments.php' ? 'active' : ''; ?>">
             <span class="nav-icon">🚚</span> Shipments
         </a>
+        <a href="reorder.php" class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'reorder.php' ? 'active' : ''; ?>">
+    <span class="nav-icon">🧠</span> Smart Reorder
+</a>
 
         <!-- SUPPLIERS - admin & manager -->
         <?php if($current_role != 'employee'): ?>
