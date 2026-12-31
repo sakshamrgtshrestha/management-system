@@ -264,8 +264,6 @@ $products_list = mysqli_query($conn,
 </div>
 <?php endif; ?>
 
-<script src="js/db.js"></script>
-<script src="js/sync.js"></script>
 <script>
 function toggleModal(id) {
     const modal = document.getElementById(id);
@@ -287,81 +285,13 @@ function calcTotal() {
     const price  = parseFloat(option.dataset.price) || 0;
     const qty    = parseInt(document.getElementById('qty_input').value) || 0;
     const total  = price * qty;
-    document.getElementById('total_amount').value = 
+    document.getElementById('total_amount').value =
         total > 0 ? 'Rs. ' + total.toLocaleString() : '';
 }
 setTimeout(() => {
     const a = document.getElementById('autoAlert');
     if(a) a.style.display = 'none';
 }, 3000);
-
-// ── OFFLINE SALE HANDLER ──
-document.getElementById('saleForm').addEventListener('submit', async function(e) {
-    e.preventDefault(); // ALWAYS prevent default first
-
-    const select      = document.getElementById('product_select');
-    const product_id  = select.value;
-    const quantity    = document.getElementById('qty_input').value;
-    const sale_date   = document.getElementById('sale_date').value;
-    const productName = select.options[select.selectedIndex].text;
-
-    if(!product_id || !quantity) {
-        alert('Please fill all fields!');
-        return;
-    }
-
-    // CHECK CONNECTION by pinging server
-    let isOnline = false;
-    try {
-        const ping = await fetch('/store-management/php/ping.php', {
-            method: 'GET',
-            cache: 'no-store'
-        });
-        isOnline = ping.ok;
-    } catch(err) {
-        isOnline = false;
-    }
-
-    if(isOnline) {
-        // ONLINE - submit form normally via fetch
-        const formData = new FormData(this);
-        try {
-            const response = await fetch('sales.php', {
-                method: 'POST',
-                body: formData
-            });
-            if(response.ok) {
-                showNotification('✅ Sale recorded successfully!', 'success');
-                toggleModal('addSaleModal');
-                this.reset();
-                // Reload table after 1 second
-                setTimeout(() => window.location.reload(), 1500);
-            }
-        } catch(err) {
-            showNotification('❌ Error recording sale!', 'error');
-        }
-    } else {
-        // OFFLINE - save to IndexedDB
-        try {
-            await saveOfflineSale({
-                product_id:   parseInt(product_id),
-                quantity:     parseInt(quantity),
-                sale_date:    sale_date,
-                product_name: productName,
-                saved_at:     new Date().toISOString()
-            });
-
-            toggleModal('addSaleModal');
-            this.reset();
-            showNotification('💾 Sale saved offline! Will sync when online.', 'warning');
-            updateSyncStatus();
-
-        } catch(err) {
-            console.error('Failed to save offline:', err);
-            showNotification('❌ Failed to save offline!', 'error');
-        }
-    }
-});
 </script>
 </body>
 </html>

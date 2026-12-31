@@ -7,13 +7,13 @@ if(isset($_SESSION['user_id'])) {
 
 if($_SERVER['REQUEST_METHOD'] == 'POST') {
     require 'php/db.php';
-    
+
     $email = mysqli_real_escape_string($conn, $_POST['email']);
     $password = MD5($_POST['password']);
-    
+
     $query = "SELECT * FROM users WHERE email='$email' AND password='$password'";
     $result = mysqli_query($conn, $query);
-    
+
     if(mysqli_num_rows($result) == 1) {
         $user = mysqli_fetch_assoc($result);
         $_SESSION['user_id'] = $user['id'];
@@ -33,13 +33,16 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BMS - Login</title>
-    <link rel="stylesheet" type="text/css" href="/store-management/css/style.css">
+    <link rel="stylesheet" href="/store-management/css/style.css">
+    <link rel="icon" type="image/x-icon" href="/store-management/images/favicon.ico">
+    <link rel="icon" type="image/png" href="/store-management/images/favicon.png">
 </head>
 <body class="login-body">
 
     <div class="login-container">
         <div class="login-box">
-            <h1>Business Management System</h1>
+            <img src="/store-management/images/logo.png"
+                 alt="Business Management System" class="login-logo">
             <p class="login-subtitle">Sign in to your account</p>
 
             <?php if(isset($error)): ?>
@@ -49,12 +52,12 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
             <form method="POST" action="">
                 <div class="form-group">
                     <label>Email Address</label>
-                    <input type="email" name="email" 
+                    <input type="email" name="email"
                            placeholder="Enter your email" required>
                 </div>
                 <div class="form-group">
                     <label>Password</label>
-                    <input type="password" name="password" 
+                    <input type="password" name="password"
                            placeholder="Enter your password" required>
                 </div>
                 <button type="submit" class="btn-login">Login</button>

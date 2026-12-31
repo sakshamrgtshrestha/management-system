@@ -234,8 +234,6 @@ $total_reorder_cost = array_sum(array_column(
     </div>
 </div>
 
-<script src="/store-management/js/db.js"></script>
-<script src="/store-management/js/sync.js"></script>
 <script>
 function filterTable(urgency) {
     const rows = document.querySelectorAll('.urgency-row');

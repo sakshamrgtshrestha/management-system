@@ -170,26 +170,5 @@ $criticalCount  = getCriticalReorderCount($conn);
     </div>
 </div>
 
-<script src="/store-management/js/db.js"></script>
-<script src="/store-management/js/sync.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', async function() {
-    if(navigator.onLine) {
-        try {
-            const response = await fetch('/store-management/php/cache_data.php');
-            if(response.ok) {
-                const data = await response.json();
-                if(data.products)   await cacheData('products_cache',   data.products);
-                if(data.suppliers)  await cacheData('suppliers_cache',  data.suppliers);
-                if(data.categories) await cacheData('categories_cache', data.categories);
-                console.log('✅ Data cached for offline use!');
-            }
-        } catch(err) {
-            console.log('Cache failed:', err);
-        }
-    }
-});
-</script>
-
 </body>
 </html>
