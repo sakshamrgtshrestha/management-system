@@ -1,0 +1,4 @@
+cookies*.txt
+.vscode/
+*.log
+Thumbs.db
