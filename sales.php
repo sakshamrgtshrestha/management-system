@@ -59,7 +59,15 @@ if(isset($_GET['delete'])) {
 $date_from = isset($_GET['date_from']) ? $_GET['date_from'] : '';
 $date_to   = isset($_GET['date_to'])   ? $_GET['date_to']   : '';
 
-$query = "SELECT s.*, p.name as product_name, u.name as sold_by 
+// Validate date format (YYYY-MM-DD) to prevent SQL injection
+function isValidDate($date) {
+    $d = DateTime::createFromFormat('Y-m-d', $date);
+    return $d && $d->format('Y-m-d') === $date;
+}
+if($date_from && !isValidDate($date_from)) { $date_from = ''; }
+if($date_to && !isValidDate($date_to))   { $date_to = ''; }
+
+$query = "SELECT s.*, p.name as product_name, u.name as sold_by
           FROM sales s
           JOIN products p ON s.product_id = p.id
           JOIN users u ON s.user_id = u.id
