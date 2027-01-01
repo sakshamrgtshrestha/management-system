@@ -9,6 +9,15 @@ require 'php/functions.php';
 // ── DELETE SHIPMENT ──
 if(isset($_GET['delete'])) {
     $id = intval($_GET['delete']);
+
+    // Check current status FIRST - prevent deleting stored shipments
+    $current = mysqli_fetch_assoc(mysqli_query($conn,
+        "SELECT status FROM shipments WHERE id=$id"));
+    if(!$current || $current['status'] === 'stored') {
+        header("Location: shipments.php?msg=locked");
+        exit();
+    }
+
     mysqli_query($conn, "DELETE FROM shipment_items WHERE shipment_id=$id");
     mysqli_query($conn, "DELETE FROM shipments WHERE id=$id");
     header("Location: shipments.php?msg=deleted");
@@ -19,7 +28,19 @@ if(isset($_GET['delete'])) {
 if(isset($_POST['update_status'])) {
     $id     = intval($_POST['id']);
     $status = mysqli_real_escape_string($conn, $_POST['status']);
-    
+
+    // Check current status FIRST - prevent double stock if already stored
+    $current = mysqli_fetch_assoc(mysqli_query($conn,
+        "SELECT status FROM shipments WHERE id=$id"));
+    if(!$current) {
+        header("Location: shipments.php?msg=locked");
+        exit();
+    }
+    if($current['status'] === 'stored') {
+        header("Location: shipments.php?msg=locked");
+        exit();
+    }
+
     $arrived_date = '';
     if($status == 'arrived' || $status == 'stored') {
         $arrived_date = ", arrived_date='" . date('Y-m-d') . "'";
@@ -27,16 +48,16 @@ if(isset($_POST['update_status'])) {
 
     // IF STORED → ADD TO INVENTORY
     if($status == 'stored') {
-        $items = mysqli_query($conn, 
+        $items = mysqli_query($conn,
             "SELECT * FROM shipment_items WHERE shipment_id=$id");
         while($item = mysqli_fetch_assoc($items)) {
-            mysqli_query($conn, "UPDATE products 
-                SET quantity = quantity + {$item['quantity']} 
+            mysqli_query($conn, "UPDATE products
+                SET quantity = quantity + {$item['quantity']}
                 WHERE id = {$item['product_id']}");
         }
     }
 
-    mysqli_query($conn, "UPDATE shipments SET 
+    mysqli_query($conn, "UPDATE shipments SET
         status='$status' $arrived_date WHERE id=$id");
     header("Location: shipments.php?msg=updated");
     exit();
@@ -134,6 +155,7 @@ $status_labels = [
                     'added'   => ['✅ Shipment created!', 'success'],
                     'updated' => ['✅ Shipment status updated!', 'success'],
                     'deleted' => ['🗑️ Shipment deleted!', 'error'],
+                    'locked'  => ['Shipment is already Stored and cannot be changed.', 'error'],
                 ];
                 $m = $msgs[$_GET['msg']] ?? null;
             ?>
@@ -212,7 +234,8 @@ $status_labels = [
                                 </td>
                                 <td><?php echo $sh['created_by_name']; ?></td>
                                 <td>
-                                    <button class="btn-edit" 
+                                    <?php if($sh['status'] !== 'stored'): ?>
+                                    <button class="btn-edit"
                                         onclick="openStatus(
                                             <?php echo $sh['id']; ?>,
                                             '<?php echo $sh['status']; ?>',
@@ -220,11 +243,12 @@ $status_labels = [
                                         )">
                                         Update
                                     </button>
+                                    <?php endif; ?>
                                     <button class="btn-edit" style="background:#e8f5e9; color:#2e7d32;"
                                         onclick="viewItems(<?php echo $sh['id']; ?>)">
                                         View
                                     </button>
-                                    <?php if($sh['status'] == 'ordered'): ?>
+                                    <?php if($sh['status'] !== 'stored'): ?>
                                     <a href="shipments.php?delete=<?php echo $sh['id']; ?>"
                                        class="btn-delete"
                                        onclick="return confirm('Delete this shipment?')">
