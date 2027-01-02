@@ -126,7 +126,7 @@ while($cat = mysqli_fetch_assoc($categories)) {
                         <?php foreach($cat_array as $cat): ?>
                             <option value="<?php echo $cat['id']; ?>"
                                 <?php echo $filter == $cat['id'] ? 'selected' : ''; ?>>
-                                <?php echo $cat['name']; ?>
+                                <?php echo htmlspecialchars($cat['name']); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -162,8 +162,8 @@ while($cat = mysqli_fetch_assoc($categories)) {
                             <?php $i = 1; while($p = mysqli_fetch_assoc($products)): ?>
                             <tr>
                                 <td><?php echo $i++; ?></td>
-                                <td><?php echo $p['name']; ?></td>
-                                <td><?php echo $p['category_name'] ?? 'N/A'; ?></td>
+                                <td><?php echo htmlspecialchars($p['name']); ?></td>
+                                <td><?php echo htmlspecialchars($p['category_name'] ?? 'N/A'); ?></td>
                                 <td><?php echo $p['quantity']; ?></td>
                                 <td>Rs. <?php echo number_format($p['price'], 2); ?></td>
                                 <td>
@@ -179,7 +179,7 @@ while($cat = mysqli_fetch_assoc($categories)) {
                                     <?php if(hasPermission($conn, $_SESSION['user_role'], 'inventory', 'can_edit')): ?>
                                     <button class="btn-edit" onclick="openEdit(
                                         <?php echo $p['id']; ?>,
-                                        '<?php echo addslashes($p['name']); ?>',
+                                        <?php echo htmlspecialchars(json_encode($p['name']), ENT_QUOTES); ?>,
                                         <?php echo $p['category_id']; ?>,
                                         <?php echo $p['quantity']; ?>,
                                         <?php echo $p['price']; ?>,
@@ -233,7 +233,7 @@ while($cat = mysqli_fetch_assoc($categories)) {
                             <option value="">Select category</option>
                             <?php foreach($cat_array as $cat): ?>
                                 <option value="<?php echo $cat['id']; ?>">
-                                    <?php echo $cat['name']; ?>
+                                    <?php echo htmlspecialchars($cat['name']); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -286,7 +286,7 @@ while($cat = mysqli_fetch_assoc($categories)) {
                         <select name="category_id" id="edit_category" required>
                             <?php foreach($cat_array as $cat): ?>
                                 <option value="<?php echo $cat['id']; ?>">
-                                    <?php echo $cat['name']; ?>
+                                    <?php echo htmlspecialchars($cat['name']); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
