@@ -11,8 +11,8 @@ requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_view');
 if(isset($_GET['delete'])) {
     requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_delete');
     $id = intval($_GET['delete']);
-    mysqli_query($conn, "DELETE FROM suppliers WHERE id=$id");
-    header("Location: suppliers.php?msg=deleted");
+    $ok = mysqli_query($conn, "UPDATE suppliers SET is_active=0 WHERE id=$id");
+    header("Location: suppliers.php?msg=" . ($ok ? "deleted" : "blocked"));
     exit();
 }
 
@@ -52,7 +52,7 @@ if(isset($_POST['edit_supplier'])) {
 $search = isset($_GET['search']) ? 
           mysqli_real_escape_string($conn, $_GET['search']) : '';
 
-$query = "SELECT * FROM suppliers WHERE 1=1";
+$query = "SELECT * FROM suppliers WHERE is_active=1";
 if($search) $query .= " AND name LIKE '%$search%'";
 $query .= " ORDER BY created_at DESC";
 $suppliers = mysqli_query($conn, $query);
@@ -87,7 +87,7 @@ $suppliers = mysqli_query($conn, $query);
                 $msgs = [
                     'added'   => ['✅ Supplier added successfully!', 'success'],
                     'updated' => ['✅ Supplier updated successfully!', 'success'],
-                    'deleted' => ['🗑️ Supplier deleted!', 'error'],
+                    'deleted' => ['Supplier removed.', 'error'],
                 ];
                 $m = $msgs[$_GET['msg']] ?? null;
             ?>

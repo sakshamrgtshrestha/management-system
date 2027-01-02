@@ -84,7 +84,7 @@ $total_result = mysqli_fetch_assoc(mysqli_query($conn, $total_query));
 $grand_total  = $total_result['grand_total'] ?? 0;
 
 $products_list = mysqli_query($conn, 
-    "SELECT * FROM products WHERE quantity > 0 ORDER BY name");
+    "SELECT * FROM products WHERE quantity > 0 AND is_active=1 ORDER BY name");
 ?>
 
 <!DOCTYPE html>

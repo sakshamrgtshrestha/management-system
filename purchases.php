@@ -72,8 +72,8 @@ if($date_to)   $total_query .= " AND purchase_date <= '$date_to'";
 $total_result = mysqli_fetch_assoc(mysqli_query($conn, $total_query));
 $grand_total  = $total_result['grand_total'] ?? 0;
 
-$products_list  = mysqli_query($conn, "SELECT * FROM products ORDER BY name");
-$suppliers_list = mysqli_query($conn, "SELECT * FROM suppliers ORDER BY name");
+$products_list  = mysqli_query($conn, "SELECT * FROM products WHERE is_active=1 ORDER BY name");
+$suppliers_list = mysqli_query($conn, "SELECT * FROM suppliers WHERE is_active=1 ORDER BY name");
 ?>
 
 <!DOCTYPE html>

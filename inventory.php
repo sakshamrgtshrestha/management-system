@@ -11,8 +11,8 @@ requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_view');
 if(isset($_GET['delete'])) {
     requirePermission($conn, $_SESSION['user_role'], 'inventory', 'can_delete');
     $id = intval($_GET['delete']);
-    mysqli_query($conn, "DELETE FROM products WHERE id=$id");
-    header("Location: inventory.php?msg=deleted");
+    $ok = mysqli_query($conn, "UPDATE products SET is_active=0 WHERE id=$id");
+    header("Location: inventory.php?msg=" . ($ok ? "deleted" : "blocked"));
     exit();
 }
 
@@ -57,14 +57,14 @@ $filter = isset($_GET['category']) ? intval($_GET['category']) : 0;
 $query = "SELECT p.*, c.name as category_name 
           FROM products p 
           LEFT JOIN categories c ON p.category_id = c.id 
-          WHERE 1=1";
+          WHERE p.is_active=1";
 if($search) $query .= " AND p.name LIKE '%$search%'";
 if($filter) $query .= " AND p.category_id = $filter";
 $query .= " ORDER BY p.created_at DESC";
 $products = mysqli_query($conn, $query);
 
 // ── FETCH CATEGORIES FOR DROPDOWN ──
-$categories = mysqli_query($conn, "SELECT * FROM categories");
+$categories = mysqli_query($conn, "SELECT * FROM categories WHERE is_active=1");
 $cat_array = [];
 while($cat = mysqli_fetch_assoc($categories)) {
     $cat_array[] = $cat;
@@ -102,7 +102,7 @@ while($cat = mysqli_fetch_assoc($categories)) {
                 $msgs = [
                     'added'   => ['✅ Product added successfully!', 'success'],
                     'updated' => ['✅ Product updated successfully!', 'success'],
-                    'deleted' => ['🗑️ Product deleted!', 'error'],
+                    'blocked' => ['Cannot delete: this product is used in other records.', 'error'],
                 ];
                 $m = $msgs[$_GET['msg']] ?? null;
             ?>

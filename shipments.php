@@ -106,8 +106,8 @@ $shipments = mysqli_query($conn, "
 ");
 
 // ── FETCH PRODUCTS & SUPPLIERS ──
-$products_list  = mysqli_query($conn, "SELECT * FROM products ORDER BY name");
-$suppliers_list = mysqli_query($conn, "SELECT * FROM suppliers ORDER BY name");
+$products_list  = mysqli_query($conn, "SELECT * FROM products WHERE is_active=1 ORDER BY name");
+$suppliers_list = mysqli_query($conn, "SELECT * FROM suppliers WHERE is_active=1 ORDER BY name");
 
 // ── STATUS COLORS ──
 $status_colors = [

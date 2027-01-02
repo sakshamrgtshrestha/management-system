@@ -12,13 +12,13 @@ if(isset($_GET['delete'])) {
     requirePermission($conn, $_SESSION['user_role'], 'categories', 'can_delete');
     $id = intval($_GET['delete']);
     $check = mysqli_query($conn, 
-        "SELECT COUNT(*) as total FROM products WHERE category_id=$id");
+        "SELECT COUNT(*) as total FROM products WHERE category_id=$id AND is_active=1");
     $row = mysqli_fetch_assoc($check);
     if($row['total'] > 0) {
         header("Location: categories.php?msg=hasproducts");
         exit();
     }
-    mysqli_query($conn, "DELETE FROM categories WHERE id=$id");
+    mysqli_query($conn, "UPDATE categories SET is_active=0 WHERE id=$id");
     header("Location: categories.php?msg=deleted");
     exit();
 }
@@ -57,7 +57,8 @@ if(isset($_POST['edit_category'])) {
 $categories = mysqli_query($conn, "
     SELECT c.*, COUNT(p.id) as product_count 
     FROM categories c
-    LEFT JOIN products p ON c.id = p.category_id
+    LEFT JOIN products p ON c.id = p.category_id AND p.is_active=1
+    WHERE c.is_active=1
     GROUP BY c.id
     ORDER BY c.created_at DESC
 ");
