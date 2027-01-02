@@ -8,13 +8,13 @@ requirePermission($conn, $_SESSION['user_role'], 'suppliers', 'can_view');
 requirePermission($conn, $_SESSION['user_role'], 'categories', 'can_view');
 
 function getTotalProducts($conn) {
-    $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM products");
+    $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM products WHERE is_active=1");
     $row = mysqli_fetch_assoc($result);
     return $row['total'];
 }
 
 function getTotalSuppliers($conn) {
-    $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM suppliers");
+    $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM suppliers WHERE is_active=1");
     $row = mysqli_fetch_assoc($result);
     return $row['total'];
 }
@@ -27,7 +27,7 @@ function getTodaySales($conn) {
 }
 
 function getLowStockCount($conn) {
-    $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM products WHERE quantity <= low_stock_alert");
+    $result = mysqli_query($conn, "SELECT COUNT(*) as total FROM products WHERE quantity <= low_stock_alert AND is_active=1");
     $row = mysqli_fetch_assoc($result);
     return $row['total'];
 }
@@ -48,7 +48,7 @@ function getLowStockProducts($conn) {
         SELECT p.*, c.name as category_name 
         FROM products p
         LEFT JOIN categories c ON p.category_id = c.id
-        WHERE p.quantity <= p.low_stock_alert
+        WHERE p.quantity <= p.low_stock_alert AND p.is_active=1
     ");
     return $result;
 }
@@ -75,7 +75,8 @@ function getReorderSuggestions($conn) {
         LEFT JOIN categories c ON p.category_id = c.id
         LEFT JOIN sales s ON s.product_id = p.id 
             AND s.sale_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-        GROUP BY p.id, p.name, p.quantity, p.price, 
+        WHERE p.is_active=1
+        GROUP BY p.id, p.name, p.quantity, p.price,         
                  p.low_stock_alert, c.name
         ORDER BY avg_daily_sales DESC
     ");
